@@ -759,7 +759,21 @@ if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catc
 history.replaceState({},'');
 setSync(settings.drive_linked?'need':'off');
 render();
-gStartup();
+/* 共有リンク（#import=<deflate-raw を base64url にした JSON>）から記録をまとめて入れる。
+   ハッシュはサーバーに送られないので、データは公開リポジトリにもサーバーにも残らない */
+async function hashImport(){
+  const m=location.hash.match(/^#import=([A-Za-z0-9_-]+)$/);if(!m)return;
+  history.replaceState({},'',location.pathname+location.search);
+  try{
+    const b=atob(m[1].replace(/-/g,'+').replace(/_/g,'/'));const bin=Uint8Array.from(b,c=>c.charCodeAt(0));
+    const txt=await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    const j=JSON.parse(txt);if(!j.lives)throw 0;
+    const n=Object.keys(j.lives).filter(id=>!db.lives[id]).length;
+    db=mergeDb(db,j);changed();
+    toast(n?n+'件のライブを入れました 🎉':'このリンクの記録はもう入っています',5000);
+  }catch(e){console.warn(e);toast('リンクから読み込めませんでした',5000)}
+}
+hashImport().finally(gStartup);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(ui.tab==='list'&&!view.d)renderMain();if(settings.drive_linked&&tokenOk())driveSync(false)}});
 </script>
 </body>
