@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b0716">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ライブ手帖">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>ライブ手帖</title>
+<style>
+:root{
+  --bg:#0b0716;--panel:#161026;--panel2:#211838;--line:#2f2450;--text:#f6f1ff;--sub:#a99bc9;--dim:#6f6290;
+  --pink:#ff3d8b;--violet:#8a5cff;--cyan:#22d3ee;--gold:#ffd166;--ok:#5eead4;--bad:#ff7a9c;
+  --grad:linear-gradient(120deg,var(--pink),var(--violet) 55%,var(--cyan));
+  --radius:18px;color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--text);font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;line-height:1.6;overscroll-behavior-y:none}
+button,input,select,textarea{font:inherit;color:inherit}
+input,textarea,select{font-size:16px}/* iPhoneでズームしないように */
+a{color:var(--cyan)}
+.grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+header{position:sticky;top:0;z-index:20;background:rgba(11,7,22,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding-top:env(safe-area-inset-top)}
+.bar{max-width:760px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px}
+.logo{font-weight:900;font-size:20px;letter-spacing:.06em;flex:1;white-space:nowrap}
+.chip{font-size:12px;padding:4px 10px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--sub);cursor:pointer;white-space:nowrap}
+.chip.ok{color:var(--ok)}.chip.bad{color:var(--bad)}
+main{max-width:760px;margin:0 auto;padding:6px 14px 150px}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(22,16,38,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs button{flex:1;max-width:180px;background:none;border:0;padding:9px 0 11px;color:var(--dim);font-size:11px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button span{font-size:21px;line-height:1;filter:grayscale(1);opacity:.7}
+nav.tabs button.on{color:var(--text)}
+nav.tabs button.on span{filter:none;opacity:1}
+.fab{position:fixed;right:18px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:31;width:60px;height:60px;border-radius:50%;border:0;background:var(--grad);color:#fff;font-size:32px;line-height:1;cursor:pointer;box-shadow:0 8px 26px rgba(255,61,139,.45)}
+.btn{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:9px 14px;cursor:pointer;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:14px;color:var(--text)}
+.btn.pri{background:var(--grad);border:0;color:#fff}
+.btn.danger{color:var(--bad)}
+.btn.sm{padding:5px 10px;font-size:13px;border-radius:10px}
+.btn:disabled{opacity:.5}
+.sec{margin:22px 2px 10px;display:flex;align-items:baseline;gap:8px}
+.sec h2{margin:0;font-size:17px;font-weight:900;letter-spacing:.04em}
+.sec small{color:var(--sub);font-size:12px}
+.sec .n{margin-left:auto;color:var(--sub);font-size:12px}
+.empty{color:var(--sub);text-align:center;padding:16px 0;font-size:14px}
+.search{display:flex;gap:8px;margin-top:8px}
+.search input{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:9px 16px}
+.filterchip{display:inline-flex;align-items:center;gap:6px;margin-top:10px;background:var(--panel2);border:1px solid var(--violet);border-radius:999px;padding:4px 6px 4px 12px;font-size:13px;font-weight:700}
+.filterchip button{background:none;border:0;color:var(--sub);cursor:pointer;font-size:15px;padding:0 4px}
+/* カード */
+.card{position:relative;display:block;width:100%;border-radius:var(--radius);overflow:hidden;margin-bottom:14px;cursor:pointer;background:hsl(var(--h,280) 60% 18%);aspect-ratio:16/10;border:0;padding:0;text-align:left;color:#fff;box-shadow:0 6px 22px rgba(0,0,0,.35)}
+.card.sm{aspect-ratio:auto;height:116px}
+.cv{position:absolute;inset:0;background:radial-gradient(120% 90% at 85% 10%,hsl(calc(var(--h,280) + 40) 90% 60% / .75),transparent 60%),radial-gradient(100% 90% at 0% 100%,hsl(var(--h,280) 90% 55% / .8),transparent 60%),hsl(var(--h,280) 50% 14%)}
+.cv img{width:100%;height:100%;object-fit:cover;display:block;opacity:0;transition:opacity .35s}
+.cv img.ld{opacity:1}
+.cv .mono{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:56px;font-weight:900;opacity:.22;letter-spacing:-.02em;text-transform:uppercase;overflow:hidden;white-space:nowrap}
+.ov{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 30%,rgba(5,2,14,.9));display:flex;flex-direction:column;justify-content:flex-end;padding:14px 16px}
+.card.sm .ov{background:linear-gradient(90deg,rgba(5,2,14,.88) 45%,rgba(5,2,14,.2));justify-content:center}
+.dpill{position:absolute;top:12px;left:12px;background:rgba(10,5,22,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-radius:12px;padding:4px 10px;line-height:1.15;text-align:center;font-weight:800}
+.dpill .y{font-size:10px;letter-spacing:.1em;color:#d8ccff}
+.dpill .md{font-size:19px;letter-spacing:.02em}
+.dpill .w{font-size:10px;letter-spacing:.12em;color:#d8ccff}
+.card.sm .dpill{display:none}
+.fire{position:absolute;top:12px;right:12px;font-size:14px;letter-spacing:-2px;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.c-ttl{font-size:20px;font-weight:900;line-height:1.3;text-shadow:0 2px 12px rgba(0,0,0,.6);overflow-wrap:anywhere}
+.card.sm .c-ttl{font-size:16px}
+.c-art{font-size:14px;font-weight:700;color:#ffd1e6;margin-top:2px}
+.c-meta{font-size:12px;color:#d6cdee;margin-top:2px;overflow-wrap:anywhere}
+.cnt{display:inline-block;margin-top:6px;font-size:12px;font-weight:800;padding:2px 10px;border-radius:999px;background:var(--grad);color:#fff;align-self:flex-start}
+.soon .cnt{font-size:14px;padding:3px 12px}
+/* カウントダウン */
+.next{margin-top:12px}
+.next .card{aspect-ratio:4/3}
+.big{font-size:44px;font-weight:900;line-height:1;letter-spacing:-.02em}
+.big small{font-size:16px;margin-left:4px;font-weight:800}
+.memory{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px;margin-top:14px}
+.memory h3{margin:0 0 8px;font-size:14px;color:var(--gold)}
+.memory .card{margin-bottom:0}
+.yearhd{position:sticky;top:calc(50px + env(safe-area-inset-top));z-index:5;margin:26px 0 10px;display:flex;align-items:baseline;gap:10px;padding:4px 2px;background:var(--bg)}
+.yearhd b{font-size:28px;font-weight:900;letter-spacing:.02em}
+.yearhd span{color:var(--sub);font-size:13px}
+/* 詳細 */
+.layer{position:fixed;inset:0;z-index:40;background:var(--bg);overflow-y:auto;display:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.layer.on{display:block}
+#edit{z-index:45}
+#lb{z-index:50;background:#000;overflow:hidden}
+.hero{position:relative;height:62vh;min-height:340px;max-height:620px;background:hsl(var(--h,280) 50% 14%)}
+.hero .cv img{object-position:center 35%}
+.hero .ov{background:linear-gradient(180deg,rgba(11,7,22,.35) 0%,rgba(11,7,22,0) 25%,rgba(11,7,22,0) 45%,var(--bg) 100%);padding:16px 18px 6px}
+.topbtns{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top)) 12px 0;display:flex;justify-content:space-between;z-index:3}
+.round{width:42px;height:42px;border-radius:50%;border:0;background:rgba(10,5,22,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.h-date{font-size:13px;font-weight:800;letter-spacing:.08em;color:#e6dcff}
+.h-ttl{font-size:28px;font-weight:900;line-height:1.25;margin:4px 0 2px;text-shadow:0 2px 16px rgba(0,0,0,.6);overflow-wrap:anywhere}
+.h-art{font-size:17px;font-weight:800}
+.dbody{max-width:760px;margin:0 auto;padding:4px 18px calc(60px + env(safe-area-inset-bottom))}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.fact{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:6px 12px;font-size:13px}
+.fact b{display:block;font-size:10px;color:var(--sub);letter-spacing:.1em}
+.nth{margin-top:12px;font-size:13px;color:var(--sub)}
+.nth b{color:var(--gold)}
+.dsec{margin-top:26px}
+.dsec h3{margin:0 0 10px;font-size:13px;letter-spacing:.2em;color:var(--sub);display:flex;align-items:center;gap:8px}
+.dsec h3::after{content:"";flex:1;height:1px;background:var(--line)}
+.dsec h3 .btn{letter-spacing:0}
+.setlist{list-style:none;margin:0;padding:0}
+.setlist li{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid rgba(47,36,80,.6)}
+.setlist .no{width:26px;text-align:right;font-weight:900;color:var(--dim);font-size:14px;flex:0 0 auto;font-variant-numeric:tabular-nums}
+.setlist .song{flex:1;font-weight:700;overflow-wrap:anywhere}
+.setlist li.best .song{color:var(--gold)}
+.setlist li.best .no{color:var(--gold)}
+.setlist .hd{padding:14px 4px 6px;border:0;font-size:12px;font-weight:900;letter-spacing:.2em;color:var(--pink)}
+.ib{background:none;border:0;cursor:pointer;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--sub);flex:0 0 auto}
+.ib.play{background:var(--panel2);color:var(--text);font-size:12px}
+.ib.play.on{background:var(--grad);color:#fff}
+.ib.star.on{color:var(--gold)}
+.bests{display:flex;flex-wrap:wrap;gap:6px}
+.bests span{background:rgba(255,209,102,.12);border:1px solid rgba(255,209,102,.5);color:var(--gold);border-radius:999px;padding:3px 12px;font-size:13px;font-weight:700}
+.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;border-radius:14px;overflow:hidden}
+.gallery button{border:0;padding:0;aspect-ratio:1;background:var(--panel2);cursor:pointer;overflow:hidden}
+.gallery img{width:100%;height:100%;object-fit:cover;display:block}
+.memo{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-size:15px}
+.mini{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.mini::-webkit-scrollbar{display:none}
+.mini .card{flex:0 0 220px;aspect-ratio:16/10;margin:0}
+.mini .c-ttl{font-size:14px}
+/* 編集 */
+.ehead{position:sticky;top:0;z-index:3;background:rgba(11,7,22,.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:calc(8px + env(safe-area-inset-top)) 12px 8px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
+.ehead h3{flex:1;margin:0;text-align:center;font-size:16px}
+.ebody{max-width:640px;margin:0 auto;padding:6px 16px calc(40px + env(safe-area-inset-bottom))}
+.lbl{font-size:12px;color:var(--sub);font-weight:800;margin:16px 0 5px;display:block;letter-spacing:.06em}
+.inp{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.inp:focus{outline:2px solid var(--violet);outline-offset:-1px}
+textarea.inp{resize:vertical;min-height:80px}
+.row2{display:flex;gap:8px}
+.row2>*{flex:1;min-width:0}
+.hint{color:var(--sub);font-size:12px;margin:4px 0}
+.fires{display:flex;gap:4px}
+.fires button{flex:1;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:8px 0;font-size:20px;cursor:pointer;filter:grayscale(1);opacity:.45}
+.fires button.on{filter:none;opacity:1;border-color:var(--pink);background:rgba(255,61,139,.12)}
+.phgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.ph{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--panel2)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph .rm{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;cursor:pointer;font-size:13px}
+.ph .cvb{position:absolute;left:4px;bottom:4px;border:0;border-radius:999px;font-size:11px;font-weight:800;padding:2px 8px;background:rgba(0,0,0,.6);color:#fff;cursor:pointer}
+.ph.cover{outline:3px solid var(--pink);outline-offset:-3px}
+.ph.cover .cvb{background:var(--pink)}
+.addph{aspect-ratio:1;border-radius:10px;border:2px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--sub);font-size:12px;font-weight:700;cursor:pointer;gap:2px}
+.addph b{font-size:26px;line-height:1}
+.arts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.arts button{border:0;padding:0;aspect-ratio:1;border-radius:10px;overflow:hidden;cursor:pointer;background:var(--panel2)}
+.arts img{width:100%;height:100%;object-fit:cover;display:block}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+/* 一覧以外 */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-top:14px}
+.panel h2{margin:0 0 8px;font-size:16px}
+.panel .hint{font-size:13px}
+.arow{display:flex;align-items:center;gap:12px;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px;margin-bottom:8px;cursor:pointer;text-align:left}
+.arow .av{width:54px;height:54px;border-radius:12px;overflow:hidden;flex:0 0 auto;position:relative;background:hsl(var(--h,280) 60% 30%)}
+.arow .av img{width:100%;height:100%;object-fit:cover;display:block}
+.arow .av i{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;font-size:22px;color:rgba(255,255,255,.85)}
+.arow .nm{flex:1;min-width:0}
+.arow .nm b{display:block;overflow-wrap:anywhere}
+.arow .nm small{color:var(--sub);font-size:12px}
+.arow .ct{font-size:22px;font-weight:900;padding-right:8px}
+.arow .ct small{font-size:11px;color:var(--sub);margin-left:2px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.stat b{display:block;font-size:34px;font-weight:900;line-height:1.1}
+.stat span{font-size:12px;color:var(--sub);font-weight:700}
+.rank{list-style:none;margin:0;padding:0}
+.rank li{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid rgba(47,36,80,.6);font-size:14px}
+.rank li i{font-style:normal;width:22px;text-align:center;font-weight:900;color:var(--dim)}
+.rank li:nth-child(1) i{color:var(--gold)}.rank li:nth-child(2) i{color:#d9d9e8}.rank li:nth-child(3) i{color:#e0a26b}
+.rank li span{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:700}
+.rank li em{font-style:normal;color:var(--sub);font-size:12px;white-space:nowrap}
+.bars{display:flex;align-items:flex-end;gap:6px;height:120px;margin-top:8px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px;font-size:10px;color:var(--sub);min-width:0}
+.bars div i{display:block;width:100%;max-width:34px;background:var(--grad);border-radius:6px 6px 2px 2px;min-height:2px}
+.bars div b{font-size:12px;color:var(--text)}
+.intro{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:22px 18px;margin-top:16px;text-align:center}
+.intro .mic{font-size:54px}
+.intro h2{margin:6px 0;font-size:20px}
+.intro p{color:var(--sub);font-size:14px;margin:6px 0}
+/* ライトボックス */
+#lb img{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;object-fit:contain}
+#lb .round{position:absolute;z-index:2}
+#lb .cl{top:calc(10px + env(safe-area-inset-top));right:12px}
+#lb .pv{left:10px;top:50%;transform:translateY(-50%)}
+#lb .nx{right:10px;top:50%;transform:translateY(-50%)}
+#lb .pg{position:absolute;bottom:calc(16px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;color:#ccc;font-size:13px}
+#toast{position:fixed;left:50%;bottom:160px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;display:none;z-index:60;max-width:90vw;font-size:14px;font-weight:700}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--sub);border-top-color:transparent;border-radius:50%;animation:sp .8s linear infinite;vertical-align:-2px}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header><div class="bar"><div class="logo"><span class="grad">LIVE</span> 手帖</div><button class="chip" id="syncChip"></button></div></header>
+<main id="main"></main>
+<button class="fab" id="fab" aria-label="ライブを記録">＋</button>
+<nav class="tabs" id="nav"></nav>
+<div class="layer" id="detail"></div>
+<div class="layer" id="edit"></div>
+<div class="layer" id="lb"></div>
+<div id="toast"></div>
+<script src="../portal/lib/techo-google.js"></script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS_DB='livedb.v1',LS_SET='livedb.settings.v1',LS_UI='livedb.ui.v1';
+const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const isDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12)};
+const today=()=>ymd(new Date());
+const diff=s=>Math.round((parse(s)-parse(today()))/864e5);
+const nowIso=()=>new Date().toISOString();
+const WD=['日','月','火','水','木','金','土'],WDE=['SUN','MON','TUE','WED','THU','FRI','SAT'];
+const fmtDot=s=>{const d=parse(s);return d.getFullYear()+'.'+pad(d.getMonth()+1)+'.'+pad(d.getDate())+' ('+WD[d.getDay()]+')'};
+const uid=p=>(p||'l')+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const okUrl=u=>/^https?:\/\//i.test(u||'');
+const hue=s=>{let h=0;for(const c of String(s||'live'))h=(h*31+c.charCodeAt(0))>>>0;return h%360};
+const FIRE=['','まあまあ','よかった','最高','超最高','一生の宝物'];
+
+/* ---------- データ ----------
+   lives: 1公演 = 1件
+   photos: [{id, drive_id}] 写真の本体は端末の IndexedDB と Google Drive（live-techo-<id>.jpg）。JSONには入れない
+   cover: 表紙にする写真の id（空なら1枚目）。art: ジャケット画像のURL（写真がないときの表紙）
+   setlist: 1行1曲のテキスト。「-- アンコール --」「【EN】」などの行は見出し
+   best: お気に入りの曲名の配列 */
+let settings=Object.assign({drive_linked:false},lsGet(LS_SET,{}));
+const CLIENT_ID='568813131190-9pb3hf0f3g3rbiglkq4nbk88g4eltk9p.apps.googleusercontent.com';
+const saveSettings=()=>lsSet(LS_SET,settings);
+let db=lsGet(LS_DB,null);
+if(!db||!db.lives){db={schema_version:1,lives:{}};lsSet(LS_DB,db)}
+const saveLocal=()=>lsSet(LS_DB,db);
+function changed(){saveLocal();scheduleSync();render()}
+const live=()=>Object.values(db.lives).filter(l=>l&&!l.deleted);
+const isFuture=l=>isDate(l.date)&&l.date>today();
+const isToday=l=>l.date===today();
+const byDateDesc=(a,b)=>(b.date||'')<(a.date||'')?-1:(b.date||'')>(a.date||'')?1:0;
+const NEW_LIVE=()=>({id:'',title:'',artist:'',date:'',start:'',venue:'',seat:'',with:'',fire:0,setlist:'',best:[],photos:[],cover:'',art:'',memo:'',goods:'',url:''});
+/* 書き込みはここに集約（updated_at を必ず更新） */
+function upd(id,patch){const l=db.lives[id];if(!l)return;Object.assign(l,patch,{updated_at:nowIso()});changed()}
+function mergeDb(a,b){
+  const out={schema_version:1,lives:{...a.lives}};
+  for(const [id,x] of Object.entries(b.lives||{})){const y=out.lives[id];if(x&&(!y||(x.updated_at||'')>(y.updated_at||'')))out.lives[id]=x}
+  return out;
+}
+const exportObj=()=>({_readme:'ライブ手帖のデータ。lives=行ったライブ・行く予定のライブ（title=公演名、artist=アーティスト、date=日付、start=開演時刻、venue=会場、seat=座席、with=一緒に行った人、fire=テンション1〜5、setlist=セトリ（1行1曲、「-- アンコール --」などは見出し）、best=お気に入り曲、photos=写真[{id,drive_id}]（本体はGoogle Driveの live-techo-<id>.jpg）、cover=表紙の写真id、art=ジャケット画像URL、memo=感想、goods=買ったグッズ、url=関連URL、deleted=削除済み）',...db});
+
+/* セトリを行に分ける */
+const HEAD=/^(?:[-=―ー─]{2,}.*|【.*】|\[.*\]|《.*》|<.*>|(?:EN|ENCORE|Encore|encore|アンコール|W\s*EN|WEN|ダブルアンコール)\s*\d*[.:：]?)$/;
+function parseSet(text){
+  const out=[];let no=0;
+  String(text||'').split(/\r?\n/).forEach(raw=>{
+    let l=raw.trim();if(!l)return;
+    if(HEAD.test(l)){out.push({h:l.replace(/^[-=―ー─【\[《<\s]+|[-=―ー─】\]》>\s]+$/g,'')||'ENCORE'});return}
+    l=l.replace(/^(?:M|EN|E)?\d{1,3}\s*[.．:：)）、](?!\d)\s*/i,'').replace(/^(?:M|EN)\d{1,3}\s+/i,'');
+    if(l)out.push({n:++no,t:l});
+  });
+  return out;
+}
+const songs=l=>parseSet(l.setlist).filter(x=>x.t);
+
+/* ---------- 写真（端末の IndexedDB にキャッシュ、正本は Google Drive） ---------- */
+const IDB=(()=>{let p;
+  function open(){return p||(p=new Promise((res,rej)=>{const r=indexedDB.open('live-techo',1);r.onupgradeneeded=()=>r.result.createObjectStore('photos');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
+  async function run(mode,fn){const d=await open();return new Promise((res,rej)=>{const t=d.transaction('photos',mode);const q=fn(t.objectStore('photos'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})}
+  return {get:k=>run('readonly',s=>s.get(k)),put:(k,v)=>run('readwrite',s=>s.put(v,k)),del:k=>run('readwrite',s=>s.delete(k))};
+})();
+function loadImg(blob){return new Promise((res,rej)=>{const u=URL.createObjectURL(blob),im=new Image();im.onload=()=>{res(im);setTimeout(()=>URL.revokeObjectURL(u),0)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('画像を読み込めませんでした'))};im.src=u})}
+async function shrink(blob,max,q){
+  const im=await loadImg(blob);const s=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight));
+  const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*s);c.height=Math.round(im.naturalHeight*s);
+  c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  return await new Promise(r=>c.toBlob(r,'image/jpeg',q));
+}
+async function storePhoto(file){
+  const id=uid('p');const full=await shrink(file,1800,.85);const thumb=await shrink(full,520,.8);
+  await IDB.put(id,{full,thumb});return id;
+}
+const urlCache={},loading={};
+function findPhoto(pid){for(const l of Object.values(db.lives))for(const p of (l.photos||[]))if(p.id===pid)return p;if(draft)for(const p of draft.photos)if(p.id===pid)return p;return null}
+async function photoUrl(pid,size){
+  const k=pid+':'+size;if(urlCache[k])return urlCache[k];
+  if(!loading[k])loading[k]=(async()=>{
+    let rec=null;try{rec=await IDB.get(pid)}catch(e){}
+    if(!rec){const p=findPhoto(pid);
+      if(p&&p.drive_id&&tokenOk()){
+        const r=await GA.fetch('https://www.googleapis.com/drive/v3/files/'+p.drive_id+'?alt=media');
+        if(r.ok){const full=await r.blob();const thumb=await shrink(full,520,.8);rec={full,thumb};try{await IDB.put(pid,rec)}catch(e){}}
+      }}
+    if(!rec)return null;
+    return urlCache[k]=URL.createObjectURL(size==='full'?rec.full:rec.thumb);
+  })().catch(e=>{console.warn(e);return null}).finally(()=>{delete loading[k]});
+  return loading[k];
+}
+/* 描いたあとに <img data-ph="id"> を埋める */
+function hydrate(root){
+  (root||document).querySelectorAll('img[data-ph]:not([src])').forEach(async img=>{
+    const u=await photoUrl(img.dataset.ph,img.dataset.sz||'thumb');
+    if(u){img.onload=()=>img.classList.add('ld');img.src=u}else img.dataset.miss='1';
+  });
+  (root||document).querySelectorAll('img[data-art]:not([src])').forEach(img=>{img.onload=()=>img.classList.add('ld');img.src=img.dataset.art});
+}
+const artBig=u=>String(u||'').replace(/\/\d+x\d+bb\./,'/600x600bb.');
+function coverOf(l,sz){
+  const ps=l.photos||[];const p=ps.find(x=>x.id===l.cover)||ps[0];
+  if(p)return `<img data-ph="${esc(p.id)}" data-sz="${sz||'thumb'}" alt="">`;
+  if(okUrl(l.art))return `<img data-art="${esc(artBig(l.art))}" alt="">`;
+  return `<div class="mono">${esc((l.artist||l.title||'LIVE').slice(0,10))}</div>`;
+}
+const coverFull=l=>coverOf(l,'full');
+
+/* ---------- Google Drive 同期（手帖共通 ../portal/lib/techo-google.js。トークンは全手帖で共有） ---------- */
+const DRIVE_NAME='live-db.json';
+const GA=window.TechoGoogle?TechoGoogle.create({site:'live',clientId:()=>CLIENT_ID}):null;
+let gMsg=GA?GA.message():'共通ファイル（portal/lib/techo-google.js）を読み込めませんでした。Drive同期は使えません';
+let driveFileId=settings.drive_file_id||null,syncing=false,syncTimer=null;
+function tokenOk(){const t=GA&&GA.token();return !!(t&&Date.now()<t.e-60000)}
+function setSync(s){
+  const map={off:['☁ Drive未連携',''],need:['☁ 要再接続','bad'],ok:['☁ 同期済み','ok'],dirty:['☁ 未同期…','bad'],busy:['☁ 同期中…',''],bad:['☁ 同期エラー','bad']};
+  const [t,cls]=map[s]||map.off,c=$('#syncChip');c.textContent=t;c.className='chip '+cls;
+}
+async function driveUpload(blob,name){
+  const b='live'+Date.now();
+  const head='--'+b+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name,mimeType:'image/jpeg'})+'\r\n--'+b+'\r\nContent-Type: image/jpeg\r\n\r\n';
+  const r=await GA.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+b},body:new Blob([head,blob,'\r\n--'+b+'--'])});
+  if(!r.ok)throw new Error('写真のアップロードに失敗 ('+r.status+')');
+  return (await r.json()).id;
+}
+/* まだ Drive にない写真を上げる */
+async function uploadPending(){
+  for(const l of live())for(const p of (l.photos||[])){
+    if(p.drive_id)continue;
+    let rec=null;try{rec=await IDB.get(p.id)}catch(e){}
+    if(!rec)continue;
+    p.drive_id=await driveUpload(rec.full,'live-techo-'+p.id+'.jpg');
+    l.updated_at=nowIso();saveLocal();
+  }
+}
+async function driveSync(interactive){
+  if(syncing||!GA)return false;
+  if(!tokenOk()){if(interactive){GA.redirect('',GA.DRIVE);return false}setSync('need');return false}
+  syncing=true;setSync('busy');
+  try{
+    await uploadPending();
+    // 読み込めないときは syncFile が例外を出す → 保存しない（他の端末の変更を消さないため）
+    const id=await GA.syncFile(DRIVE_NAME,driveFileId,remote=>{db=mergeDb(db,remote);saveLocal();render()},()=>JSON.stringify(exportObj(),null,1));
+    driveFileId=settings.drive_file_id=id;settings.drive_linked=true;saveSettings();setSync('ok');return true;
+  }catch(e){
+    if(e&&e.forget){driveFileId=settings.drive_file_id=null;saveSettings()}
+    setSync(interactive?'bad':'need');if(interactive)toast(e.message,5000);console.warn(e);return false;
+  }finally{syncing=false}
+}
+function scheduleSync(){
+  if(!settings.drive_linked)return;
+  setSync('dirty');clearTimeout(syncTimer);
+  syncTimer=setTimeout(()=>{if(tokenOk())driveSync(false);else setSync('need')},2500);
+}
+function gStartup(){
+  if(gMsg){const m=gMsg;gMsg='';setTimeout(()=>toast(m,6000),400)}
+  if(!GA)return;
+  if(tokenOk()){driveSync(false);return}
+  if(!settings.drive_linked)return;
+  if(!GA.silentOk()){setSync('need');return}
+  GA.redirect('none',GA.DRIVE);
+}
+addEventListener('pageshow',e=>{if(e.persisted){syncing=false;if(settings.drive_linked)driveSync(false)}});
+$('#syncChip').onclick=()=>driveSync(true).then(ok=>{if(ok){toast('Driveと同期しました');render()}});
+
+/* ---------- 曲の試聴（iTunes Search API。キー不要） ---------- */
+const audio=new Audio();let playing=null;const trackCache={};
+async function findTrack(artist,song){
+  const k=artist+'\n'+song;if(k in trackCache)return trackCache[k];
+  const q=new URLSearchParams({term:(artist+' '+song).trim(),country:'jp',media:'music',entity:'song',limit:'8'});
+  const r=await fetch('https://itunes.apple.com/search?'+q);const j=await r.json();
+  const norm=s=>String(s||'').toLowerCase().replace(/\s+/g,'');
+  const xs=(j.results||[]).filter(x=>x.previewUrl);
+  const hit=xs.find(x=>norm(x.artistName).includes(norm(artist))&&norm(x.trackName).startsWith(norm(song)))||xs.find(x=>norm(x.trackName).startsWith(norm(song)))||xs[0]||null;
+  return trackCache[k]=hit;
+}
+function stopAudio(){audio.pause();playing=null;document.querySelectorAll('.ib.play.on').forEach(b=>{b.classList.remove('on');b.textContent='▶'})}
+audio.onended=stopAudio;
+async function togglePlay(btn,artist,song){
+  if(playing===btn){stopAudio();return}
+  stopAudio();btn.innerHTML='<span class="spin"></span>';
+  try{
+    const t=await findTrack(artist,song);
+    if(!t){btn.textContent='▶';toast('試聴が見つかりませんでした');return}
+    audio.src=t.previewUrl;await audio.play();playing=btn;btn.classList.add('on');btn.textContent='❚❚';
+    toast('♪ '+t.trackName+' / '+t.artistName,2500);
+  }catch(e){btn.textContent='▶';toast('試聴できませんでした')}
+}
+async function searchArt(term){
+  const q=new URLSearchParams({term,country:'jp',media:'music',entity:'album',limit:'24'});
+  const r=await fetch('https://itunes.apple.com/search?'+q);const j=await r.json();
+  const seen=new Set();return (j.results||[]).map(x=>x.artworkUrl100).filter(u=>u&&!seen.has(u)&&seen.add(u));
+}
+
+/* ---------- 画面 ---------- */
+let toastT;
+function toast(t,ms=2200){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toastT);toastT=setTimeout(()=>e.style.display='none',ms)}
+const ui=Object.assign({tab:'list',q:'',artist:''},lsGet(LS_UI,{}));
+const saveUi=()=>lsSet(LS_UI,{tab:ui.tab,artist:ui.artist});
+const TABS=[['list','🎤','ライブ'],['artists','🎸','アーティスト'],['stats','📊','きろく'],['settings','⚙','設定']];
+function renderNav(){$('#nav').innerHTML=TABS.map(([k,ic,l])=>`<button data-tab="${k}" class="${ui.tab===k?'on':''}"><span>${ic}</span>${l}</button>`).join('')}
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;ui.tab=b.dataset.tab;saveUi();render();scrollTo(0,0)};
+function render(){
+  renderNav();renderMain();
+  if(view.d&&$('#detail').classList.contains('on')&&db.lives[view.d]&&!db.lives[view.d].deleted)renderDetail(view.d,true);
+}
+function renderMain(){const m=$('#main');({list:renderList,artists:renderArtists,stats:renderStats,settings:renderSettings}[ui.tab]||renderList)(m);$('#fab').style.display=ui.tab==='settings'?'none':'';hydrate(m)}
+
+function datePill(l){
+  if(!isDate(l.date))return '';
+  const d=parse(l.date);
+  return `<div class="dpill"><div class="y">${d.getFullYear()}</div><div class="md">${d.getMonth()+1}.${pad(d.getDate())}</div><div class="w">${WDE[d.getDay()]}</div></div>`;
+}
+function countdown(l){
+  if(!isDate(l.date))return '';
+  const n=diff(l.date);
+  if(n===0)return '<span class="cnt">🎉 今日！</span>';
+  if(n===1)return '<span class="cnt">いよいよ明日！</span>';
+  if(n>0)return `<span class="cnt">あと ${n} 日</span>`;
+  return '';
+}
+function card(l,cls){
+  const meta=[l.venue,l.seat].filter(Boolean).join('・');
+  return `<button class="card ${cls||''}" data-open="${esc(l.id)}" style="--h:${hue(l.artist||l.title)}">
+    <div class="cv">${coverOf(l,cls?'thumb':'full')}</div>
+    <div class="ov">
+      ${l.title?`<div class="c-ttl">${esc(l.title)}</div>`:''}
+      ${l.artist?`<div class="c-art">${esc(l.artist)}</div>`:''}
+      ${meta?`<div class="c-meta">📍 ${esc(meta)}</div>`:''}
+      ${isFuture(l)||isToday(l)?countdown(l):''}
+    </div>
+    ${datePill(l)}
+    ${l.fire?`<div class="fire">${'🔥'.repeat(l.fire)}</div>`:''}
+  </button>`;
+}
+function match(l,q){
+  if(!q)return true;q=q.toLowerCase();
+  return [l.title,l.artist,l.venue,l.with,l.setlist,l.memo,l.goods,l.date].some(s=>String(s||'').toLowerCase().includes(q));
+}
+function renderList(m){
+  const all=live();
+  if(!all.length){
+    m.innerHTML=`<div class="intro"><div class="mic">🎤</div><h2>ライブの思い出を、ここに。</h2>
+    <p>右下の <b class="grad">＋</b> から、行ったライブを記録しましょう。<br>公演名・アーティスト・会場・セトリ・写真を残しておくと、あとから見返して何度でもアガれます。</p>
+    <p>これから行くライブを入れると、<b>あと何日</b>かのカウントダウンが出ます。</p>
+    <p style="font-size:12px">スマホなら「ホーム画面に追加」しておくのがおすすめです（アプリのように開けて、データも消えにくくなります）</p></div>`;
+    return;
+  }
+  let top=`<div class="search"><input id="q" type="search" placeholder="🔍 アーティスト・会場・曲名で探す" value="${esc(ui.q)}" enterkeyhint="search"></div>`;
+  if(ui.artist)top+=`<div class="filterchip">🎸 ${esc(ui.artist)}<button data-clear-artist aria-label="解除">✕</button></div>`;
+  m.innerHTML=top+'<div id="lres"></div>';
+  const q=$('#q');
+  q.oninput=()=>{ui.q=q.value;clearTimeout(q._t);q._t=setTimeout(()=>{listBody($('#lres'));hydrate($('#lres'))},200)};
+  listBody($('#lres'));
+}
+function listBody(m){
+  const xs=live().filter(l=>(!ui.artist||l.artist===ui.artist)&&match(l,ui.q));
+  let h='';
+  const up=xs.filter(l=>isFuture(l)||isToday(l)).sort((a,b)=>a.date<b.date?-1:1);
+  const past=xs.filter(l=>!(isFuture(l)||isToday(l))).sort(byDateDesc);
+  if(up.length){
+    h+=`<div class="sec"><h2 class="grad">NEXT LIVE</h2><small>これから行くライブ</small><span class="n">${up.length}件</span></div>`;
+    h+=`<div class="next soon">${card(up[0])}</div>`;
+    h+=up.slice(1).map(l=>card(l,'sm soon')).join('');
+  }
+  if(!ui.q&&!ui.artist){
+    const md=today().slice(5);
+    const mem=past.filter(l=>isDate(l.date)&&l.date.slice(5)===md);
+    if(mem.length){
+      const l=mem[0],y=parse(today()).getFullYear()-parse(l.date).getFullYear();
+      h+=`<div class="memory"><h3>✨ ${y}年前の今日</h3>${card(l)}</div>`;
+    }else if(past.length>=3){
+      h+=`<div class="memory" id="memo-rand"><h3>✨ 思い出のライブ <button class="btn sm" data-rand style="margin-left:6px">🎲 ほかのを見る</button></h3>${card(past[Math.floor(Math.random()*past.length)])}</div>`;
+    }
+  }
+  let year=null;
+  for(const l of past){
+    const y=isDate(l.date)?l.date.slice(0,4):'日付なし';
+    if(y!==year){year=y;const n=past.filter(x=>(isDate(x.date)?x.date.slice(0,4):'日付なし')===y).length;h+=`<div class="yearhd"><b class="grad">${y}</b><span>${n}本</span></div>`}
+    h+=card(l);
+  }
+  if(!xs.length)h+='<div class="empty">見つかりませんでした</div>';
+  m.innerHTML=h;
+}
+function renderArtists(m){
+  const map={};
+  for(const l of live()){const a=l.artist||'（アーティスト未入力）';(map[a]=map[a]||[]).push(l)}
+  const rows=Object.entries(map).map(([a,ls])=>{ls.sort(byDateDesc);return {a,ls}}).sort((x,y)=>y.ls.length-x.ls.length||((y.ls[0].date||'')>(x.ls[0].date||'')?1:-1));
+  let h=`<div class="sec"><h2>アーティスト</h2><span class="n">${rows.length}組</span></div>`;
+  if(!rows.length)h+='<div class="empty">まだ記録がありません</div>';
+  h+=rows.map(({a,ls})=>{
+    const withPic=ls.find(l=>(l.photos||[]).length||okUrl(l.art))||ls[0];
+    const ps=withPic.photos||[];const p=ps.find(x=>x.id===withPic.cover)||ps[0];
+    const img=p?`<img data-ph="${esc(p.id)}" alt="">`:okUrl(withPic.art)?`<img data-art="${esc(artBig(withPic.art))}" alt="">`:`<i>${esc(a.slice(0,1))}</i>`;
+    const past=ls.filter(l=>!isFuture(l));
+    const sub=[past[0]&&isDate(past[0].date)?'最後 '+fmtDot(past[0].date):'',ls.some(isFuture)?'次のライブあり':''].filter(Boolean).join('・');
+    return `<button class="arow" data-artist="${esc(a)}" style="--h:${hue(a)}"><div class="av">${img}</div><div class="nm"><b>${esc(a)}</b><small>${esc(sub)}</small></div><div class="ct">${ls.length}<small>回</small></div></button>`;
+  }).join('');
+  m.innerHTML=h;
+}
+function renderStats(m){
+  const past=live().filter(l=>!isFuture(l));
+  const y=String(parse(today()).getFullYear());
+  const thisYear=past.filter(l=>(l.date||'').startsWith(y)).length;
+  const cnt=(arr)=>{const c={};arr.forEach(k=>{if(k)c[k]=(c[k]||0)+1});return Object.entries(c).sort((a,b)=>b[1]-a[1])};
+  const arts=cnt(past.map(l=>l.artist)),venues=cnt(past.map(l=>l.venue));
+  const songMap={};past.forEach(l=>songs(l).forEach(s=>{const k=s.t;(songMap[k]=songMap[k]||{n:0,a:l.artist}).n++}));
+  const topSongs=Object.entries(songMap).filter(([,v])=>v.n>=2).sort((a,b)=>b[1].n-a[1].n).slice(0,10);
+  const totalSongs=past.reduce((s,l)=>s+songs(l).length,0);
+  const years=cnt(past.map(l=>isDate(l.date)?l.date.slice(0,4):'')).sort((a,b)=>a[0]<b[0]?-1:1).slice(-8);
+  const maxY=Math.max(1,...years.map(x=>x[1]));
+  const rank=(xs,unit)=>xs.length?`<ol class="rank">${xs.slice(0,10).map(([k,v],i)=>`<li><i>${i+1}</i><span>${esc(k)}</span><em>${typeof v==='object'?esc(v.a||'')+' ':''}${typeof v==='object'?v.n:v}${unit}</em></li>`).join('')}</ol>`:'<div class="empty">まだありません</div>';
+  m.innerHTML=`<div class="sec"><h2>きろく</h2></div>
+  <div class="stats">
+    <div class="stat"><b class="grad">${past.length}</b><span>参戦したライブ</span></div>
+    <div class="stat"><b>${thisYear}</b><span>${y}年のライブ</span></div>
+    <div class="stat"><b>${arts.length}</b><span>見たアーティスト</span></div>
+    <div class="stat"><b>${totalSongs}</b><span>生で聴いた曲（のべ）</span></div>
+  </div>
+  ${years.length?`<div class="panel"><h2>年ごとの本数</h2><div class="bars">${years.map(([k,v])=>`<div><b>${v}</b><i style="height:${Math.round(v/maxY*80)}%"></i>${k}</div>`).join('')}</div></div>`:''}
+  <div class="panel"><h2>🎸 よく行ったアーティスト</h2>${rank(arts,'回')}</div>
+  <div class="panel"><h2>🏟 よく行った会場</h2>${rank(venues,'回')}</div>
+  <div class="panel"><h2>🎵 何度も生で聴いた曲</h2>${topSongs.length?rank(topSongs,'回'):'<div class="hint">セトリを入れると、2回以上聴いた曲がここに並びます</div>'}</div>`;
+}
+function renderSettings(m){
+  const n=live().length,np=live().reduce((s,l)=>s+(l.photos||[]).length,0),pend=live().reduce((s,l)=>s+(l.photos||[]).filter(p=>!p.drive_id).length,0);
+  m.innerHTML=`<div class="panel"><h2>Google Drive に保存</h2>
+  <p class="hint">記録と写真を Google Drive に保存します（記録は「${DRIVE_NAME}」、写真は「live-techo-…jpg」）。スマホを替えても、PCからでも同じ記録が見られます。<br>接続しなくても使えますが、記録はこの端末の中だけになり、ブラウザのデータを消すと消えてしまいます。</p>
+  ${settings.drive_linked&&pend?`<p class="hint" style="color:var(--bad)">まだ Drive に上がっていない写真が ${pend} 枚あります</p>`:''}
+  <div class="acts"><button class="btn pri" id="gConnect">${settings.drive_linked?'今すぐ同期':'Driveに接続'}</button>${settings.drive_linked?'<button class="btn danger" id="gOff">連携を解除</button>':''}</div></div>
+  <div class="panel"><h2>ホーム画面に追加</h2><p class="hint">iPhone は Safari の共有ボタン →「ホーム画面に追加」、Android は Chrome のメニュー →「ホーム画面に追加」。アプリのように開けて、データも消えにくくなります。</p></div>
+  <div class="panel"><h2>バックアップ</h2><p class="hint">いま ${n} 件・写真 ${np} 枚。記録を JSON で書き出し・読み込みできます（写真は Drive 側に入っています。読み込みは今のデータとまぜます）。</p>
+  <div class="acts"><button class="btn" id="exp">JSONを書き出す</button><label class="btn">JSONを読み込む<input type="file" id="imp" accept="application/json,.json" hidden></label></div></div>
+  <div class="panel"><h2>使い方</h2><ol class="hint" style="padding-left:20px;margin:0">
+  <li>右下の「＋」でライブを記録。これから行くライブも入れておくと、カウントダウンが出ます</li>
+  <li>セトリは1行に1曲。「-- アンコール --」のような行は見出しになります。番号は付けても付けなくてもOK</li>
+  <li>写真はスマホのアルバムから何枚でも。写真がないときは「ジャケット画像から選ぶ」で表紙にできます</li>
+  <li>ライブのページでは、セトリの ▶ で曲の試聴（30秒）、☆ でお気に入りの曲に印が付けられます</li></ol></div>`;
+  $('#gConnect').onclick=async()=>{if(await driveSync(true)){toast('Driveと同期しました');renderMain()}};
+  const off=$('#gOff');if(off)off.onclick=()=>{settings.drive_linked=false;settings.drive_file_id=null;driveFileId=null;saveSettings();setSync('off');renderMain()};
+  $('#exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(exportObj(),null,1)],{type:'application/json'}));a.download='live-db-'+today()+'.json';a.click()};
+  $('#imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const j=JSON.parse(await f.text());if(!j.lives)throw 0;db=mergeDb(db,j);changed();toast('読み込みました')}catch(_){toast('読み込めませんでした（形式が違います）')}};
+}
+
+$('#main').addEventListener('click',e=>{
+  const t=e.target;
+  if(t.closest('[data-rand]')){listBody($('#lres'));hydrate($('#lres'));return}
+  if(t.closest('[data-clear-artist]')){ui.artist='';saveUi();renderMain();return}
+  const a=t.closest('[data-artist]');if(a){ui.artist=a.dataset.artist;ui.q='';ui.tab='list';saveUi();render();scrollTo(0,0);return}
+  const o=t.closest('[data-open]');if(o)go({d:o.dataset.open});
+});
+$('#fab').onclick=()=>openEdit(null);
+
+/* ---------- 重ねる画面（詳細・編集・写真）。戻るボタンで閉じられるよう history を使う ---------- */
+let view={};
+function go(state){const s=Object.assign({},view,state);history.pushState(s,'');apply(s)}
+addEventListener('popstate',e=>apply(e.state||{}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&(view.d||view.e!=null||view.lb!=null))history.back()});
+function apply(s){
+  const prev=view;view=s;
+  const D=$('#detail'),E=$('#edit'),L=$('#lb');
+  if(s.d){if(prev.d!==s.d||!D.classList.contains('on')){renderDetail(s.d);D.scrollTop=0}D.classList.add('on')}else{D.classList.remove('on');D.innerHTML='';stopAudio()}
+  if(s.e!=null){if(!E.classList.contains('on')){if(!draft){history.replaceState(Object.assign({},s,{e:null}),'');view.e=null;return apply(view)}renderEdit();E.scrollTop=0}E.classList.add('on')}else if(E.classList.contains('on')){E.classList.remove('on');E.innerHTML='';discardDraft()}
+  if(s.lb!=null){renderLb(s.lb);L.classList.add('on')}else{L.classList.remove('on');L.innerHTML=''}
+  document.body.style.overflow=(s.d||s.e!=null||s.lb!=null)?'hidden':'';
+}
+
+function renderDetail(id,keep){
+  const l=db.lives[id];if(!l)return;
+  const D=$('#detail'),st=D.scrollTop;
+  const list=parseSet(l.setlist),best=new Set(l.best||[]);
+  const same=live().filter(x=>x.artist&&x.artist===l.artist).sort((a,b)=>(a.date||'')<(b.date||'')?-1:1);
+  const nth=same.filter(x=>!isFuture(x)).findIndex(x=>x.id===l.id)+1;
+  const others=same.filter(x=>x.id!==l.id).sort(byDateDesc);
+  const facts=[['会場',l.venue],['座席',l.seat],['一緒に',l.with]].filter(x=>x[1]);
+  const nsong=list.filter(x=>x.t).length;
+  D.innerHTML=`<div class="hero" style="--h:${hue(l.artist||l.title)}">
+    <div class="cv">${coverFull(l)}</div>
+    <div class="ov">
+      ${isDate(l.date)?`<div class="h-date">${fmtDot(l.date)}${l.start?' '+esc(l.start):''}</div>`:''}
+      ${l.title?`<div class="h-ttl">${esc(l.title)}</div>`:''}
+      ${l.artist?`<div class="h-art grad">${esc(l.artist)}</div>`:''}
+      ${isFuture(l)||isToday(l)?countdown(l):''}
+    </div>
+    <div class="topbtns"><button class="round" data-back aria-label="戻る">‹</button><button class="round" data-edit aria-label="編集">✎</button></div>
+  </div>
+  <div class="dbody">
+    ${l.fire?`<div style="font-size:22px;margin-top:4px">${'🔥'.repeat(l.fire)} <span style="font-size:13px;color:var(--sub);font-weight:700">${FIRE[l.fire]}</span></div>`:''}
+    ${facts.length?`<div class="facts">${facts.map(([k,v])=>`<div class="fact"><b>${k}</b>${esc(v)}</div>`).join('')}</div>`:''}
+    ${l.artist&&nth>0&&same.length>1?`<div class="nth">${esc(l.artist)} は <b>${nth}回目</b>の参戦</div>`:''}
+    ${best.size?`<div class="dsec"><h3>BEST SONGS</h3><div class="bests">${[...best].map(s=>`<span>★ ${esc(s)}</span>`).join('')}</div></div>`:''}
+    ${list.length?`<div class="dsec"><h3>SETLIST <small style="letter-spacing:0">全${nsong}曲</small><button class="btn sm" data-copyset>コピー</button></h3>
+      <ul class="setlist">${list.map(x=>x.h?`<li class="hd">${esc(x.h)}</li>`:`<li class="${best.has(x.t)?'best':''}"><span class="no">${x.n}</span><span class="song">${esc(x.t)}</span><button class="ib star ${best.has(x.t)?'on':''}" data-star="${esc(x.t)}" aria-label="お気に入り">${best.has(x.t)?'★':'☆'}</button><button class="ib play" data-play="${esc(x.t)}" aria-label="試聴">▶</button></li>`).join('')}</ul>
+      <p class="hint">▶ で30秒試聴（iTunes）。☆ でお気に入りの曲に印。</p></div>`:''}
+    ${(l.photos||[]).length?`<div class="dsec"><h3>PHOTOS <small style="letter-spacing:0">${l.photos.length}枚</small></h3><div class="gallery">${l.photos.map((p,i)=>`<button data-lb="${i}"><img data-ph="${esc(p.id)}" alt=""></button>`).join('')}</div></div>`:''}
+    ${l.memo?`<div class="dsec"><h3>MEMORY</h3><div class="memo">${esc(l.memo)}</div></div>`:''}
+    ${l.goods?`<div class="dsec"><h3>GOODS</h3><div class="memo">${esc(l.goods)}</div></div>`:''}
+    ${okUrl(l.url)?`<div class="dsec"><h3>LINK</h3><a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">🔗 開く</a></div>`:''}
+    ${!list.length&&!(l.photos||[]).length&&!l.memo?`<div class="dsec"><button class="btn pri" data-edit style="width:100%">✎ セトリ・写真・感想を書く</button></div>`:''}
+    ${others.length?`<div class="dsec"><h3>${esc(l.artist)} のほかのライブ</h3><div class="mini">${others.map(x=>card(x)).join('')}</div></div>`:''}
+  </div>`;
+  hydrate(D);
+  if(keep)D.scrollTop=st;
+}
+$('#detail').addEventListener('click',e=>{
+  const t=e.target,id=view.d,l=db.lives[id];if(!l)return;
+  if(t.closest('[data-back]')){history.back();return}
+  if(t.closest('[data-edit]')){openEdit(id);return}
+  const pl=t.closest('[data-play]');if(pl){togglePlay(pl,l.artist||'',pl.dataset.play);return}
+  const s=t.closest('[data-star]');if(s){const k=s.dataset.star,b=new Set(l.best||[]);b.has(k)?b.delete(k):b.add(k);upd(id,{best:[...b]});return}
+  if(t.closest('[data-copyset]')){copy(songs(l).map(x=>x.n+'. '+x.t).join('\n'),'セトリをコピーしました');return}
+  const lb=t.closest('[data-lb]');if(lb){go({lb:+lb.dataset.lb});return}
+  const o=t.closest('[data-open]');if(o&&o.dataset.open!==id){stopAudio();go({d:o.dataset.open})}
+});
+async function copy(text,msg){
+  try{await navigator.clipboard.writeText(text)}
+  catch(e){const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(_){}ta.remove()}
+  toast(msg||'コピーしました');
+}
+
+/* 写真を大きく見る */
+function renderLb(i){
+  const l=db.lives[view.d];const ps=(l&&l.photos)||[];if(!ps.length)return;
+  i=(i+ps.length)%ps.length;
+  const L=$('#lb');
+  L.innerHTML=`<img data-ph="${esc(ps[i].id)}" data-sz="full" alt=""><button class="round cl" data-x aria-label="閉じる">✕</button>${ps.length>1?`<button class="round pv" data-step="-1">‹</button><button class="round nx" data-step="1">›</button>`:''}<div class="pg">${i+1} / ${ps.length}</div>`;
+  L.dataset.i=i;hydrate(L);
+}
+$('#lb').addEventListener('click',e=>{
+  if(e.target.closest('[data-x]')){history.back();return}
+  const s=e.target.closest('[data-step]');if(s){const i=+$('#lb').dataset.i+(+s.dataset.step);history.replaceState(Object.assign({},view,{lb:i}),'');view.lb=i;renderLb(i)}
+});
+let tx0=null;
+$('#lb').addEventListener('touchstart',e=>{tx0=e.touches[0].clientX},{passive:true});
+$('#lb').addEventListener('touchend',e=>{if(tx0==null)return;const dx=e.changedTouches[0].clientX-tx0;tx0=null;if(Math.abs(dx)>50){const i=+$('#lb').dataset.i+(dx<0?1:-1);history.replaceState(Object.assign({},view,{lb:i}),'');view.lb=i;renderLb(i)}});
+
+/* ---------- 記録を書く・直す ---------- */
+let draft=null,draftNewPhotos=[];
+function openEdit(id){
+  const base=id?db.lives[id]:null;
+  draft=Object.assign(NEW_LIVE(),base?JSON.parse(JSON.stringify(base)):{});
+  if(!id&&ui.artist)draft.artist=ui.artist;
+  draftNewPhotos=[];
+  go({e:id||''});
+}
+function discardDraft(){
+  // 保存しなかった新しい写真は端末から消す
+  if(draftNewPhotos.length)draftNewPhotos.forEach(pid=>IDB.del(pid).catch(()=>{}));
+  draft=null;draftNewPhotos=[];
+}
+const uniq=k=>[...new Set(live().map(l=>l[k]).filter(Boolean))];
+function renderEdit(){
+  const E=$('#edit'),d=draft,isNew=!view.e;
+  E.innerHTML=`<div class="ehead"><button class="btn sm" data-cancel>キャンセル</button><h3>${isNew?'ライブを記録':'記録を直す'}</h3><button class="btn sm pri" data-save>保存</button></div>
+  <div class="ebody">
+    <label class="lbl">公演名</label><input class="inp" data-f="title" value="${esc(d.title)}" placeholder="例：〇〇 LIVE TOUR 2026 「〇〇」" autocomplete="off">
+    <label class="lbl">アーティスト</label><input class="inp" data-f="artist" value="${esc(d.artist)}" list="dlArtist" placeholder="例：〇〇" autocomplete="off">
+    <div class="row2"><div><label class="lbl">日付</label><input class="inp" type="date" data-f="date" value="${esc(d.date)}"></div><div><label class="lbl">開演</label><input class="inp" type="time" data-f="start" value="${esc(d.start)}"></div></div>
+    <label class="lbl">会場</label><input class="inp" data-f="venue" value="${esc(d.venue)}" list="dlVenue" placeholder="例：〇〇ドーム" autocomplete="off">
+    <div class="row2"><div><label class="lbl">座席</label><input class="inp" data-f="seat" value="${esc(d.seat)}" placeholder="例：アリーナB3ブロック"></div><div><label class="lbl">一緒に行った人</label><input class="inp" data-f="with" value="${esc(d.with)}" list="dlWith" placeholder="例：友だち"></div></div>
+    <label class="lbl">テンション</label><div class="fires" id="fires">${[1,2,3,4,5].map(n=>`<button data-fire="${n}" class="${d.fire>=n?'on':''}" aria-label="${FIRE[n]}">🔥</button>`).join('')}</div>
+    <p class="hint" id="fireLbl">${d.fire?FIRE[d.fire]:'タップで5段階'}</p>
+    <label class="lbl">写真</label><div class="phgrid" id="phs"></div>
+    <p class="hint">♡ が付いた写真が表紙になります（タップで変更）</p>
+    <label class="lbl">ジャケット画像（写真がないときの表紙）</label>
+    <div id="artBox"></div>
+    <label class="lbl">セトリ（1行に1曲）</label><textarea class="inp" data-f="setlist" rows="10" placeholder="1曲目の曲名&#10;2曲目の曲名&#10;-- アンコール --&#10;アンコールの曲名">${esc(d.setlist)}</textarea>
+    <p class="hint">「-- アンコール --」「【EN】」のような行は見出しになります。セトリサイトからコピペしてもOK</p>
+    <label class="lbl">感想・思い出</label><textarea class="inp" data-f="memo" rows="5" placeholder="MCで言ってたこと、泣いた曲、ファンサ、演出、帰りに食べたもの…">${esc(d.memo)}</textarea>
+    <label class="lbl">買ったグッズ</label><textarea class="inp" data-f="goods" rows="2" placeholder="例：Tシャツ、タオル、アクスタ">${esc(d.goods)}</textarea>
+    <label class="lbl">URL（公式・レポなど）</label><input class="inp" data-f="url" value="${esc(d.url)}" placeholder="https://..." inputmode="url">
+    <div class="acts" style="margin-top:22px"><button class="btn pri" data-save style="flex:1">保存</button></div>
+    ${isNew?'':'<div class="acts" style="margin-top:28px"><button class="btn danger" data-del>この記録を削除</button></div>'}
+    <datalist id="dlArtist">${uniq('artist').map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
+    <datalist id="dlVenue">${uniq('venue').map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
+    <datalist id="dlWith">${uniq('with').map(v=>`<option value="${esc(v)}">`).join('')}</datalist>
+  </div>`;
+  E.querySelectorAll('[data-f]').forEach(el=>el.addEventListener('input',()=>{draft[el.dataset.f]=el.value}));
+  renderPhotos();renderArt();
+}
+function renderPhotos(){
+  const d=draft,box=$('#phs');if(!box)return;
+  const cov=(d.photos.find(p=>p.id===d.cover)||d.photos[0]||{}).id;
+  box.innerHTML=d.photos.map(p=>`<div class="ph ${p.id===cov?'cover':''}"><img data-ph="${esc(p.id)}" alt=""><button class="rm" data-rm="${esc(p.id)}" aria-label="外す">✕</button><button class="cvb" data-cov="${esc(p.id)}">${p.id===cov?'♥ 表紙':'♡'}</button></div>`).join('')
+    +`<label class="addph"><b>＋</b>写真を追加<input type="file" id="phIn" accept="image/*" multiple hidden></label>`;
+  hydrate(box);
+  $('#phIn').onchange=async e=>{
+    const fs=[...e.target.files];if(!fs.length)return;
+    toast('写真を取り込み中…',60000);
+    let ok=0;
+    for(const f of fs){try{const id=await storePhoto(f);draft.photos.push({id});draftNewPhotos.push(id);ok++}catch(err){console.warn(err)}}
+    toast(ok+'枚追加しました'+(ok<fs.length?'（'+(fs.length-ok)+'枚は読み込めませんでした）':''));
+    renderPhotos();
+  };
+}
+function renderArt(q){
+  const d=draft,box=$('#artBox');if(!box)return;
+  box.innerHTML=(okUrl(d.art)?`<div class="phgrid"><div class="ph"><img src="${esc(artBig(d.art))}" alt=""><button class="rm" data-art-rm aria-label="外す">✕</button></div></div>`:'')
+    +`<div class="row2" style="margin-top:6px"><input class="inp" id="artQ" placeholder="アーティスト名・アルバム名" value="${esc(q!=null?q:d.artist)}" enterkeyhint="search"><button class="btn" data-art-search style="flex:0 0 auto">🎨 探す</button></div><div class="arts" id="arts"></div>`;
+}
+$('#edit').addEventListener('click',async e=>{
+  const t=e.target;if(!draft)return;
+  const f=t.closest('[data-fire]');if(f){const n=+f.dataset.fire;draft.fire=draft.fire===n?0:n;$('#fires').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.fire<=draft.fire));$('#fireLbl').textContent=draft.fire?FIRE[draft.fire]:'タップで5段階';return}
+  const rm=t.closest('[data-rm]');if(rm){draft.photos=draft.photos.filter(p=>p.id!==rm.dataset.rm);if(draft.cover===rm.dataset.rm)draft.cover='';renderPhotos();return}
+  const cv=t.closest('[data-cov]');if(cv){draft.cover=cv.dataset.cov;renderPhotos();return}
+  if(t.closest('[data-art-rm]')){draft.art='';renderArt($('#artQ').value);return}
+  if(t.closest('[data-art-search]')){
+    const q=$('#artQ').value.trim()||draft.artist||draft.title;if(!q){toast('アーティスト名を入れてください');return}
+    const box=$('#arts');box.innerHTML='<div class="hint"><span class="spin"></span> 探しています…</div>';
+    try{const xs=await searchArt(q);box.innerHTML=xs.length?xs.map(u=>`<button data-pick="${esc(u)}"><img src="${esc(artBig(u).replace('600x600','300x300'))}" alt="" loading="lazy"></button>`).join(''):'<div class="hint">見つかりませんでした</div>'}
+    catch(err){box.innerHTML='<div class="hint">検索できませんでした（通信を確認してください）</div>'}
+    return;
+  }
+  const pk=t.closest('[data-pick]');if(pk){draft.art=pk.dataset.pick;renderArt($('#artQ').value);toast('ジャケット画像を選びました');return}
+  if(t.closest('[data-cancel]')){history.back();return}
+  if(t.closest('[data-save]')){saveDraft();return}
+  if(t.closest('[data-del]')){
+    const id=view.e;if(!confirm('「'+(draft.title||draft.artist||'このライブ')+'」の記録を削除しますか？'))return;
+    upd(id,{deleted:true});draftNewPhotos=[];toast('削除しました');
+    history.go(view.d?-2:-1);return;
+  }
+});
+$('#edit').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='artQ'&&!e.isComposing){e.preventDefault();$('[data-art-search]').click()}});
+function saveDraft(){
+  const d=draft;
+  ['title','artist','venue','seat','with','url'].forEach(k=>d[k]=String(d[k]||'').trim());
+  if(!d.title&&!d.artist){toast('公演名かアーティストを入れてください');return}
+  if(d.url&&!okUrl(d.url))d.url='';
+  const names=new Set(songs(d).map(x=>x.t));d.best=(d.best||[]).filter(s=>names.has(s));
+  if(d.cover&&!d.photos.some(p=>p.id===d.cover))d.cover='';
+  const isNew=!view.e,now=nowIso();
+  let id=view.e;
+  if(isNew){id=uid('l');d.id=id;d.created_at=now}
+  d.updated_at=now;
+  db.lives[id]=d;
+  draftNewPhotos=[];draft=null;
+  changed();
+  toast(isNew?'記録しました 🎉':'保存しました');
+  if(isNew){history.replaceState({d:id},'');$('#edit').classList.remove('on');$('#edit').innerHTML='';apply({d:id})}
+  else history.back();
+}
+
+/* ---------- 起動 ---------- */
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+history.replaceState({},'');
+setSync(settings.drive_linked?'need':'off');
+render();
+gStartup();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(ui.tab==='list'&&!view.d)renderMain();if(settings.drive_linked&&tokenOk())driveSync(false)}});
+</script>
+</body>
+</html>
