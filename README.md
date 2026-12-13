@@ -9,6 +9,8 @@
 - データ: localStorage `livedb.v1` ＋ Google Drive `live-db.json`（共通ライブラリ `../portal/lib/techo-google.js` で同期）
 - 写真: 端末の IndexedDB `live-techo` ＋ Google Drive `live-techo-<id>.jpg`（長辺1800pxに縮めて保存）。JSON には写真のIDだけ入る
 
+- まとめて入れる: `#import=<JSON を deflate-raw → base64url>` を付けたURLを開くと、その記録をまぜて取り込む（2回開いても重複しない）
+
 ## データ形式（live-db.json）
 ```
 { "_readme": "...", "schema_version": 1,
